@@ -6,7 +6,7 @@ Turn a messy error log into a clear summary you can act on.
 
 LogLens finds the errors in a log, groups the repeats, counts them, and sorts them with the most common first. Then it asks an OpenAI model to explain each one in plain English, with a likely cause and a fix to try.
 
-![The LogLens web page](docs/web.png)
+![LogLens explaining the errors in the sample log](docs/results.png)
 
 ## Example
 
@@ -29,7 +29,7 @@ Errors found: 17   Distinct errors: 4
        first seen on line 62
 ```
 
-Without `--no-ai`, each error also gets an explanation, a likely cause and a suggested fix.
+Without `--no-ai`, each error also gets an explanation, a likely cause and a suggested fix, as in the screenshot above.
 
 ## Set up
 
