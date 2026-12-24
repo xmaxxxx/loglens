@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LogLens: error logs in plain English</title>
+<meta name="description" content="Paste an error log. LogLens groups repeated errors and explains each one with a likely cause and a fix.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M1 3h14M1 8h14M1 13h14' stroke='%238a94a0' stroke-width='2'/><path d='M4 8h5' stroke='%23d1343f' stroke-width='4'/></svg>">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#e9edf0, #14191e);
+  --panel: light-dark(#fbfcfd, #1c2329);
+  --ink: light-dark(#18222c, #e4e9ed);
+  --muted: light-dark(#566472, #9ba8b4);
+  --rule: light-dark(#cbd3da, #333e48);
+  --alarm: light-dark(#c02632, #ff7a80);
+  --action: light-dark(#17577a, #8ccbee);
+  --on-action: light-dark(#ffffff, #10202b);
+  --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.55 "Segoe UI", system-ui, sans-serif; }
+main, header, footer { max-width: 60rem; margin: 0 auto; padding: 0 1.25rem; }
+header { display: flex; justify-content: space-between; align-items: baseline; padding-top: 1.25rem; }
+.name { font: 600 1rem var(--mono); }
+a { color: var(--action); }
+h1 { font-size: clamp(1.7rem, 4.5vw, 2.5rem); line-height: 1.15; letter-spacing: -.02em; margin: 2.25rem 0 .5rem; text-wrap: balance; }
+.lead { color: var(--muted); max-width: 40rem; margin: 0 0 1.5rem; }
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; }
+form.drop { border-color: var(--action); outline: 2px dashed var(--action); outline-offset: 3px; }
+textarea { display: block; width: 100%; min-height: 17rem; padding: 1rem; border: 0; border-radius: 6px 6px 0 0; background: transparent; color: inherit; font: .82rem/1.6 var(--mono); resize: vertical; white-space: pre; overflow: auto; }
+.bar { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; padding: .75rem 1rem; border-top: 1px solid var(--rule); }
+.count { margin-left: auto; color: var(--muted); font-size: .88rem; font-variant-numeric: tabular-nums; }
+.count.over { color: var(--alarm); font-weight: 600; }
+button, .file { font: inherit; font-size: .92rem; padding: .45rem .9rem; border-radius: 5px; border: 1px solid var(--rule); background: transparent; color: inherit; cursor: pointer; }
+button:hover:enabled, .file:hover { border-color: var(--action); }
+button.primary { background: var(--action); border-color: var(--action); color: var(--on-action); font-weight: 600; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible, .file:focus-within { outline: 2px solid var(--action); outline-offset: 2px; }
+.file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.note { color: var(--muted); font-size: .88rem; margin: .7rem 0 0; }
+#message { margin: 1.25rem 0 0; padding: .8rem 1rem; border-left: 4px solid var(--alarm); background: var(--panel); }
+#message.busy { border-color: var(--action); }
+#results { margin-top: 2.5rem; }
+.summary { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+h2 { font-size: 1.3rem; margin: 0; }
+ol { list-style: none; margin: 0; padding: 0; }
+li { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 1.25rem; padding: 1.4rem 1.25rem; }
+li + li { border-top: 1px solid var(--rule); }
+.times { font: 600 1.9rem/1 var(--mono); color: var(--alarm); text-align: right; font-variant-numeric: tabular-nums; }
+.times small { font-size: 1rem; }
+h3 { font: 600 .95rem/1.5 var(--mono); margin: 0; overflow-wrap: anywhere; }
+.strip { display: block; width: 100%; height: 14px; margin: .7rem 0 .2rem; }
+.strip rect { fill: var(--rule); }
+.strip line { stroke: var(--alarm); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.where { color: var(--muted); font-size: .82rem; margin: 0; }
+dl { margin: 1rem 0 0; }
+dt { font-weight: 600; font-size: .92rem; }
+dd { margin: 0 0 .75rem; max-width: 42rem; overflow-wrap: anywhere; }
+summary { cursor: pointer; color: var(--action); font-size: .9rem; }
+pre { margin: .6rem 0 0; padding: .8rem; overflow-x: auto; background: var(--page); border-radius: 4px; font: .78rem/1.55 var(--mono); }
+footer { padding-top: 3rem; padding-bottom: 2rem; color: var(--muted); font-size: .88rem; }
+@media (max-width: 36rem) {
+  li { grid-template-columns: 1fr; gap: .5rem; padding: 1.1rem 1rem; }
+  .times { text-align: left; }
+  .count { margin-left: 0; width: 100%; }
+}
+</style>
+</head>
+<body>
+<header><span class="name">LogLens</span><a href="{{ repo_url }}">GitHub</a></header>
+<main>
+  <h1>Paste the wall of red. Read what broke.</h1>
+  <p class="lead">LogLens groups repeated errors, counts them, and explains each one in plain English with a likely cause and a fix to try.</p>
+
+  <form class="panel" id="form">
+    <textarea id="log" aria-label="Error log" spellcheck="false" autocomplete="off" placeholder="Paste your error log here, or drop a log file"></textarea>
+    <div class="bar">
+      <button class="primary" id="go">Explain errors</button>
+      <label class="file">Open file<input type="file" id="file" accept=".log,.txt,.out,.err,.json,text/*"></label>
+      <button type="button" id="example">Try an example</button>
+      <span class="count" id="count"></span>
+    </div>
+  </form>
+  <p class="note">{% if daily_limit %}{{ daily_limit }} free analyses a day. {% endif %}Errors are sent to OpenAI to be explained. Common password and key formats are masked first, but remove anything private yourself.</p>
+  <div id="message" role="status" hidden></div>
+
+  <section id="results" aria-labelledby="heading" hidden>
+    <div class="summary"><h2 id="heading" tabindex="-1"></h2><button type="button" id="download">Download Markdown report</button></div>
+    <ol class="panel" id="list"></ol>
+    <p class="note" id="remaining"></p>
+  </section>
+</main>
+<footer>AI explanations can be wrong. Check a fix before you run it.</footer>
+
+<script>
+const MAX_LINES = {{ max_lines }};
+const REPO_URL = {{ repo_url | tojson }};
+const EXAMPLE = `2026-12-20 09:14:01,137 ERROR db.pool could not connect to 10.0.3.12:5432 after 3000ms: connection refused
+2026-12-20 09:14:02,274 ERROR api.orders Failed to load order 4410
+Traceback (most recent call last):
+  File "/srv/api/orders.py", line 88, in get_order
+    return format_total(order["total"])
+  File "/srv/api/format.py", line 21, in format_total
+    return f"{value:.2f}"
+TypeError: unsupported format string passed to NoneType.__format__
+2026-12-20 09:14:07,000 INFO  api.request GET /orders/4413 started
+2026-12-20 09:14:08,096 ERROR db.pool could not connect to 10.0.3.13:5432 after 3011ms: connection refused
+2026-12-20 09:14:15,055 ERROR db.pool could not connect to 10.0.3.14:5432 after 3022ms: connection refused
+2026-12-20 09:14:16,192 ERROR api.orders Failed to load order 4416
+Traceback (most recent call last):
+  File "/srv/api/orders.py", line 88, in get_order
+    return format_total(order["total"])
+  File "/srv/api/format.py", line 21, in format_total
+    return f"{value:.2f}"
+TypeError: unsupported format string passed to NoneType.__format__
+2026-12-20 09:15:10,590 CRITICAL disk.monitor No space left on device: '/var/log/api'`;
+
+const $ = id => document.getElementById(id);
+let markdown = "";
+
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function countLines() {
+  const text = $("log").value.replace(/^[\r\n]+|[\r\n]+$/g, "");
+  const lines = text ? text.split("\n").length : 0;
+  $("count").textContent = `${lines} of ${MAX_LINES} lines`;
+  $("count").classList.toggle("over", lines > MAX_LINES);
+}
+
+function say(text, { busy = false, link = false } = {}) {
+  $("message").hidden = !text;
+  $("message").className = busy ? "busy" : "";
+  $("message").textContent = text;
+  if (link) {
+    const a = el("a", "Open the GitHub repo");
+    a.href = REPO_URL;
+    $("message").append(" ", a);
+  }
+}
+
+function strip(lines, total) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "strip");
+  svg.setAttribute("viewBox", "0 0 1000 14");
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("aria-hidden", "true");
+  const base = document.createElementNS(ns, "rect");
+  for (const [k, v] of Object.entries({ x: 0, y: 6, width: 1000, height: 2 })) base.setAttribute(k, v);
+  svg.append(base);
+  for (const line of lines) {
+    const x = 4 + 992 * (line - 1) / Math.max(1, total - 1);
+    const tick = document.createElementNS(ns, "line");
+    for (const [k, v] of Object.entries({ x1: x, x2: x, y1: 0, y2: 14 })) tick.setAttribute(k, v);
+    svg.append(tick);
+  }
+  return svg;
+}
+
+function show(data) {
+  const total = data.groups.reduce((sum, g) => sum + g.count, 0);
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  $("heading").textContent = `${plural(total, "error")}, ${data.groups.length} distinct`;
+  $("list").replaceChildren(...data.groups.map(group => {
+    const item = el("li");
+    const times = el("div", String(group.count), "times");
+    times.append(el("small", "×"));
+    const body = el("div");
+    const shown = group.lines.slice(0, 12).join(", ") + (group.lines.length > 12 ? ", …" : "");
+    body.append(el("h3", group.title), strip(group.lines, data.line_count),
+      el("p", `${group.count === 1 ? "Line" : "Lines"} ${shown} of ${data.line_count}`, "where"));
+    const dl = el("dl");
+    if (group.ai) {
+      dl.append(el("dt", "What happened"), el("dd", group.ai.explanation),
+        el("dt", "Likely cause"), el("dd", group.ai.likely_cause),
+        el("dt", "Suggested fix"), el("dd", group.ai.suggested_fix));
+    } else {
+      dl.append(el("dd", "No AI explanation for this error."));
+    }
+    const details = el("details");
+    details.append(el("summary", "Show log excerpt"), el("pre", group.sample));
+    body.append(dl, details);
+    item.append(times, body);
+    return item;
+  }));
+  $("remaining").textContent = data.remaining === null ? "" : data.remaining === 0
+    ? "That was your last free analysis today."
+    : `${data.remaining} free ${data.remaining === 1 ? "analysis" : "analyses"} left today.`;
+  markdown = data.markdown;
+  $("results").hidden = false;
+  $("heading").focus({ preventScroll: true });
+  $("results").scrollIntoView({ block: "start" });
+}
+
+async function readFile(file) {
+  if (!file) return;
+  if (file.size > 1000000) return say(`That file is too big. The demo takes up to ${MAX_LINES} lines.`);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  // PowerShell's > writes UTF-16.
+  const encoding = bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le"
+    : bytes[0] === 0xfe && bytes[1] === 0xff ? "utf-16be" : "utf-8";
+  $("log").value = new TextDecoder(encoding).decode(bytes);
+  say("");
+  countLines();
+}
+
+$("log").addEventListener("input", countLines);
+$("file").addEventListener("change", event => { readFile(event.target.files[0]); event.target.value = ""; });
+$("example").addEventListener("click", () => { $("log").value = EXAMPLE; say(""); countLines(); });
+$("form").addEventListener("dragover", event => { event.preventDefault(); $("form").classList.add("drop"); });
+$("form").addEventListener("dragleave", () => $("form").classList.remove("drop"));
+$("form").addEventListener("drop", event => {
+  $("form").classList.remove("drop");
+  if (event.dataTransfer.files.length) { event.preventDefault(); readFile(event.dataTransfer.files[0]); }
+});
+
+$("form").addEventListener("submit", async event => {
+  event.preventDefault();
+  $("results").hidden = true;
+  $("go").disabled = true;
+  say("Grouping errors and asking for explanations…", { busy: true });
+  try {
+    const response = await fetch("/api/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ log: $("log").value }),
+    });
+    const data = await response.json().catch(() => ({ error: "Something went wrong. Please try again." }));
+    if (!response.ok) say(data.error, { link: data.limit_reached });
+    else if (!data.groups.length) say("No errors found in this log. This did not use up a free analysis.", { busy: true });
+    else { say(""); show(data); }
+  } catch {
+    say("Could not reach the server. Check your connection and try again.");
+  } finally {
+    $("go").disabled = false;
+  }
+});
+
+$("download").addEventListener("click", () => {
+  const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown" }));
+  const a = el("a");
+  a.href = url;
+  a.download = "loglens-report.md";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+countLines();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "loglens"
+version = "0.1.0"
+description = "Turn a messy error log into a clear summary you can act on"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["flask>=3.0", "openai>=2.0", "pydantic>=2.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+loglens = "loglens.cli:main"
+
+[tool.setuptools]
+packages = ["loglens"]
+
+[tool.vercel]
+entrypoint = "app:app"

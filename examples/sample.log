@@ -1,0 +1,62 @@
+2026-12-20 09:14:00,000 INFO  api.request GET /orders/4410 started
+2026-12-20 09:14:01,137 ERROR db.pool could not connect to 10.0.3.12:5432 after 3000ms: connection refused
+2026-12-20 09:14:02,274 ERROR api.orders Failed to load order 4410
+Traceback (most recent call last):
+  File "/srv/api/orders.py", line 88, in get_order
+    return format_total(order["total"])
+  File "/srv/api/format.py", line 21, in format_total
+    return f"{value:.2f}"
+TypeError: unsupported format string passed to NoneType.__format__
+2026-12-20 09:14:07,959 INFO  api.request GET /orders/4413 started
+2026-12-20 09:14:08,096 ERROR db.pool could not connect to 10.0.3.13:5432 after 3011ms: connection refused
+2026-12-20 09:14:10,370 WARN  cache.redis slow response (201ms)
+TypeError: Cannot read properties of undefined (reading 'email')
+    at sendReceipt (/srv/worker/receipt.js:42:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+2026-12-20 09:14:14,918 INFO  api.request GET /orders/4416 started
+2026-12-20 09:14:15,055 ERROR db.pool could not connect to 10.0.3.14:5432 after 3022ms: connection refused
+2026-12-20 09:14:16,192 ERROR api.orders Failed to load order 4416
+Traceback (most recent call last):
+  File "/srv/api/orders.py", line 88, in get_order
+    return format_total(order["total"])
+  File "/srv/api/format.py", line 21, in format_total
+    return f"{value:.2f}"
+TypeError: unsupported format string passed to NoneType.__format__
+2026-12-20 09:14:21,877 INFO  api.request GET /orders/4419 started
+2026-12-20 09:14:22,014 ERROR db.pool could not connect to 10.0.3.12:5432 after 3033ms: connection refused
+2026-12-20 09:14:28,836 INFO  api.request GET /orders/4422 started
+2026-12-20 09:14:29,973 ERROR db.pool could not connect to 10.0.3.13:5432 after 3044ms: connection refused
+2026-12-20 09:14:30,110 ERROR api.orders Failed to load order 4422
+Traceback (most recent call last):
+  File "/srv/api/orders.py", line 88, in get_order
+    return format_total(order["total"])
+  File "/srv/api/format.py", line 21, in format_total
+    return f"{value:.2f}"
+TypeError: unsupported format string passed to NoneType.__format__
+2026-12-20 09:14:35,795 INFO  api.request GET /orders/4425 started
+2026-12-20 09:14:36,932 ERROR db.pool could not connect to 10.0.3.14:5432 after 3055ms: connection refused
+2026-12-20 09:14:38,206 WARN  cache.redis slow response (205ms)
+TypeError: Cannot read properties of undefined (reading 'email')
+    at sendReceipt (/srv/worker/receipt.js:42:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+2026-12-20 09:14:42,754 INFO  api.request GET /orders/4428 started
+2026-12-20 09:14:43,891 ERROR db.pool could not connect to 10.0.3.12:5432 after 3066ms: connection refused
+2026-12-20 09:14:44,028 ERROR api.orders Failed to load order 4428
+Traceback (most recent call last):
+  File "/srv/api/orders.py", line 88, in get_order
+    return format_total(order["total"])
+  File "/srv/api/format.py", line 21, in format_total
+    return f"{value:.2f}"
+TypeError: unsupported format string passed to NoneType.__format__
+2026-12-20 09:14:49,713 INFO  api.request GET /orders/4431 started
+2026-12-20 09:14:50,850 ERROR db.pool could not connect to 10.0.3.13:5432 after 3077ms: connection refused
+2026-12-20 09:14:56,672 INFO  api.request GET /orders/4434 started
+2026-12-20 09:14:57,809 ERROR db.pool could not connect to 10.0.3.14:5432 after 3088ms: connection refused
+2026-12-20 09:14:58,946 ERROR api.orders Failed to load order 4434
+Traceback (most recent call last):
+  File "/srv/api/orders.py", line 88, in get_order
+    return format_total(order["total"])
+  File "/srv/api/format.py", line 21, in format_total
+    return f"{value:.2f}"
+TypeError: unsupported format string passed to NoneType.__format__
+2026-12-20 09:15:10,590 CRITICAL disk.monitor No space left on device: '/var/log/api'
