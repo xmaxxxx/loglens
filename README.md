@@ -2,6 +2,8 @@
 
 Turn a messy error log into a clear summary you can act on.
 
+**[Try the live demo](https://loglens-rouge.vercel.app)**
+
 LogLens finds the errors in a log, groups the repeats, counts them, and sorts them with the most common first. Then it asks an OpenAI model to explain each one in plain English, with a likely cause and a fix to try.
 
 ![The LogLens web page](docs/web.png)
