@@ -8,3 +8,5 @@ build/
 .vercel/
 linkedin-post.md
 linkedin-before-after.png
+node_modules/
+.next/

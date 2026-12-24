@@ -1,9 +1,9 @@
-"""Web page and API for the public demo. Vercel serves the `app` object."""
+"""API behind the web page in web/. Vercel serves the `app` object."""
 
 import logging
 import os
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, request
 
 from loglens.explain import explain_groups
 from loglens.limits import DAILY_LIMIT, LimitUnavailable, make_counter, visitor_key
@@ -13,7 +13,6 @@ from loglens.report import to_markdown
 MAX_LINES = 200
 MAX_CHARS = 40_000
 MAX_GROUPS = 10
-REPO_URL = os.environ.get("LOGLENS_REPO_URL", "https://github.com/xmaxxxx/loglens")
 LIMIT_MESSAGE = "Demo limit reached. Clone it on GitHub to run your own with your API key."
 
 app = Flask(__name__)
@@ -31,16 +30,6 @@ def client_address() -> str:
     if os.environ.get("VERCEL"):
         return request.headers.get("x-vercel-forwarded-for", "").split(",")[0]
     return request.remote_addr or ""
-
-
-@app.get("/")
-def index():
-    return render_template(
-        "index.html",
-        max_lines=MAX_LINES,
-        daily_limit=DAILY_LIMIT if counter else None,
-        repo_url=REPO_URL,
-    )
 
 
 @app.errorhandler(413)

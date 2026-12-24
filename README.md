@@ -61,11 +61,23 @@ npm run build 2>&1 | python -m loglens -   # read from another command
 
 ## Run the web page
 
+The page is a [Next.js](https://nextjs.org) app in `web/`, styled with Tailwind CSS. Its 3D scene uses three.js. It needs Node.js 20.9 or newer.
+
+Start the Python API in one terminal, with `OPENAI_API_KEY` set:
+
 ```bash
 python app.py
 ```
 
-Open http://localhost:5000. Your own copy has no daily limit.
+Start the page in a second terminal:
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. Your own copy has no daily limit.
 
 ## Deploy to Vercel
 
@@ -85,6 +97,15 @@ If the key or the database is missing, the site refuses to run analyses rather t
 
 People can get around an IP limit, so prepaid OpenAI credit with auto-recharge off is the real spending cap.
 
+## Project layout
+
+| Path | What it holds |
+| --- | --- |
+| `loglens/` | Reading logs, grouping errors, OpenAI calls, reports, the command line |
+| `app.py` | The API the web page calls, with the demo limits |
+| `web/` | The Next.js page and the three.js scene |
+| `vercel.json` | Runs the page and the API as two services in one Vercel project |
+
 ## How grouping works
 
 LogLens strips timestamps and replaces values that change between repeats, such as IDs, IP addresses and durations. It keeps values that tell errors apart, such as HTTP status codes, service ports and quoted names. Python, Java and Node stack traces are read as one error, and JSON log lines are supported.
@@ -102,4 +123,4 @@ pip install -e ".[dev]"
 pytest
 ```
 
-The tests do not call OpenAI.
+The tests do not call OpenAI. To check the web page, run `npm run lint` and `npm run build` in `web/`.

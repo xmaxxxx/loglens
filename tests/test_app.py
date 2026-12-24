@@ -40,11 +40,6 @@ def post(log, **kwargs):
     return web.app.test_client().post("/api/analyze", json={"log": log}, **kwargs)
 
 
-def test_page_loads():
-    page = web.app.test_client().get("/")
-    assert page.status_code == 200 and b"LogLens" in page.data
-
-
 def test_fourth_analysis_is_refused(calls):
     assert [post(LOG).get_json().get("remaining") for _ in range(3)] == [2, 1, 0]
     refused = post(LOG)
