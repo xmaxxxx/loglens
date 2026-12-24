@@ -3,13 +3,14 @@
 import { useMemo, useState } from "react";
 import { countLines, EXAMPLE, MAX_LINES, readLog, REPO_URL, type Report } from "@/lib/logs";
 import type { SceneState } from "@/lib/scene";
+import Headline from "./Headline";
 import LogWall from "./LogWall";
 import Results from "./Results";
 
 type Notice = { text: string; error: boolean; limit?: boolean };
 
 const secondary =
-  "cursor-pointer rounded-lg border border-rule px-4 py-2 font-medium hover:bg-raise";
+  "press cursor-pointer rounded-lg border border-rule px-4 py-2 font-medium hover:border-muted hover:bg-raise";
 
 export default function LogLens({ dailyLimit }: { dailyLimit: number | null }) {
   const [log, setLog] = useState("");
@@ -73,10 +74,7 @@ export default function LogLens({ dailyLimit }: { dailyLimit: number | null }) {
     <main>
       <div className="grid gap-x-10 pb-14 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:pt-6">
         <div className="lg:col-start-1">
-          <h1 className="text-[clamp(2.1rem,8.4vw,3.6rem)] leading-[1.05] lg:text-[clamp(2.6rem,4.6vw,3.6rem)] font-bold tracking-[-0.035em] text-balance">
-            <span className="block">Paste the wall of red.</span>{" "}
-            <span className="block">Read what broke.</span>
-          </h1>
+          <Headline />
           <p className="mt-5 max-w-[52ch] text-lg leading-relaxed text-muted">
             LogLens groups repeated errors, counts them, and explains each one in plain English with a
             likely cause and a fix to try.
@@ -84,12 +82,17 @@ export default function LogLens({ dailyLimit }: { dailyLimit: number | null }) {
         </div>
 
         <div className="relative my-3 h-48 sm:h-72 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:-mx-8 lg:my-0 lg:h-auto">
-          <LogWall state={scene} />
+          <LogWall state={scene} groups={report?.groups ?? []} />
         </div>
 
         <div className="min-w-0 lg:col-start-1 lg:mt-8">
           <form
             onSubmit={submit}
+            onPointerMove={(event) => {
+              const box = event.currentTarget.getBoundingClientRect();
+              event.currentTarget.style.setProperty("--x", `${event.clientX - box.left}px`);
+              event.currentTarget.style.setProperty("--y", `${event.clientY - box.top}px`);
+            }}
             onDragOver={(event) => {
               event.preventDefault();
               setDragging(true);
@@ -101,8 +104,13 @@ export default function LogLens({ dailyLimit }: { dailyLimit: number | null }) {
               event.preventDefault();
               open(event.dataTransfer.files[0]);
             }}
-            className={`rounded-xl border bg-panel ${dragging ? "border-calm" : "border-rule"}`}
+            className={`group relative rounded-xl border bg-panel transition-colors focus-within:border-calm/60 ${dragging ? "border-calm" : "border-rule hover:border-muted/50"}`}
           >
+            {/* A soft light that follows the cursor. */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-xl bg-[radial-gradient(22rem_circle_at_var(--x,50%)_var(--y,50%),rgb(131_210_196/0.1),transparent)] opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+            />
             <textarea
               value={log}
               onChange={(event) => setLog(event.target.value)}
@@ -113,12 +121,12 @@ export default function LogLens({ dailyLimit }: { dailyLimit: number | null }) {
               autoCorrect="off"
               wrap="off"
               placeholder="Paste your error log here"
-              className="block h-60 w-full resize-y rounded-t-xl bg-transparent p-4 font-mono text-base leading-relaxed placeholder:text-muted sm:text-[0.8rem]"
+              className="relative block h-60 w-full resize-y rounded-t-xl bg-transparent p-4 font-mono text-base leading-relaxed placeholder:text-muted sm:text-[0.8rem]"
             />
-            <div className="flex flex-wrap items-center gap-2.5 border-t border-rule p-3">
+            <div className="relative flex flex-wrap items-center gap-2.5 border-t border-rule p-3">
               <button
                 disabled={busy}
-                className="cursor-pointer rounded-lg bg-calm px-5 py-2 font-semibold text-page hover:bg-calm/85 disabled:cursor-default disabled:opacity-60"
+                className="press cursor-pointer rounded-lg bg-calm px-5 py-2 font-semibold text-page hover:bg-calm/85 disabled:cursor-default disabled:opacity-60"
               >
                 {busy ? "Reading the log…" : "Explain errors"}
               </button>

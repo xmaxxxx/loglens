@@ -4,7 +4,7 @@ Turn a messy error log into a clear summary you can act on.
 
 **[Try the live demo](https://loglens-rouge.vercel.app)**
 
-LogLens finds the errors in a log, groups the repeats, counts them, and sorts them with the most common first. Then it asks an OpenAI model to explain each one in plain English, with a likely cause and a fix to try.
+LogLens finds the errors in a log, groups the repeats, counts them, and sorts them with the most common first. Then it asks an OpenAI model to explain each one in plain English, with a likely cause and a fix to try. You can download the summary as a PDF or a Markdown file.
 
 ![LogLens explaining the errors in the sample log](docs/results.png)
 
@@ -61,7 +61,7 @@ npm run build 2>&1 | python -m loglens -   # read from another command
 
 ## Run the web page
 
-The page is a [Next.js](https://nextjs.org) app in `web/`, styled with Tailwind CSS. Its 3D scene uses three.js. It needs Node.js 20.9 or newer.
+The page is a [Next.js](https://nextjs.org) app in `web/`, styled with Tailwind CSS. Its 3D scene uses three.js and its animations use GSAP. It needs Node.js 20.9 or newer.
 
 Start the Python API in one terminal, with `OPENAI_API_KEY` set:
 
@@ -103,7 +103,7 @@ People can get around an IP limit, so prepaid OpenAI credit with auto-recharge o
 | --- | --- |
 | `loglens/` | Reading logs, grouping errors, OpenAI calls, reports, the command line |
 | `app.py` | The API the web page calls, with the demo limits |
-| `web/` | The Next.js page and the three.js scene |
+| `web/` | The Next.js page, the three.js scene and the PDF report |
 | `vercel.json` | Runs the page and the API as two services in one Vercel project |
 
 ## How grouping works

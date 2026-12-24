@@ -1,7 +1,13 @@
 "use client";
 
+import { useGSAP } from "@gsap/react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect, useRef } from "react";
 import { GROUP_COLORS, type Group, type Report } from "@/lib/logs";
+import Downloads from "./Downloads";
+
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -14,7 +20,8 @@ function Strip({ group, total }: { group: Group; total: number }) {
         {group.lines.map((line) => (
           <span
             key={line}
-            className="absolute inset-y-0 w-[3px] -translate-x-1/2 rounded-full bg-(--group)"
+            data-tick
+            className="absolute inset-y-0 -ml-[1.5px] w-[3px] rounded-full bg-(--group) transition-[inset] duration-300 group-hover/item:-inset-y-1"
             style={{ left: `${1 + (98 * (line - 1)) / Math.max(1, total - 1)}%` }}
           />
         ))}
@@ -30,12 +37,18 @@ function Item({ group, index, total }: { group: Group; index: number; total: num
   const color = GROUP_COLORS[Math.min(index, GROUP_COLORS.length - 1)];
   return (
     <li
-      className="grid animate-rise gap-x-10 gap-y-5 border-t border-rule py-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
-      style={{ "--group": color, animationDelay: `${Math.min(index, 6) * 70}ms` } as React.CSSProperties}
+      id={`error-${index}`}
+      className="group/item relative grid scroll-mt-4 gap-x-10 gap-y-5 border-t border-rule py-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+      style={{ "--group": color } as React.CSSProperties}
     >
-      <div className="min-w-0">
+      {/* On hover, the row lights up in its error's color. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-x-4 inset-y-2 rounded-xl bg-linear-to-r from-(--group)/10 to-transparent to-60% opacity-0 transition-opacity duration-300 group-hover/item:opacity-100"
+      />
+      <div className="relative min-w-0">
         <p className="text-5xl font-bold tracking-tight text-(--group) tabular-nums">
-          {group.count}
+          <span data-count>{group.count}</span>
           <span className="ml-0.5 text-2xl">×</span>
         </p>
         <h3 className="mt-3 font-mono text-[0.95rem] leading-relaxed font-medium wrap-anywhere">
@@ -43,18 +56,18 @@ function Item({ group, index, total }: { group: Group; index: number; total: num
         </h3>
         <Strip group={group} total={total} />
       </div>
-      <div className="min-w-0">
+      <div className="relative min-w-0">
         {group.ai ? (
           <dl className="max-w-[62ch] space-y-4 leading-relaxed wrap-anywhere">
-            <div>
+            <div data-part>
               <dt className="font-semibold">What happened</dt>
               <dd className="text-ink/85">{group.ai.explanation}</dd>
             </div>
-            <div>
+            <div data-part>
               <dt className="font-semibold">Likely cause</dt>
               <dd className="text-ink/85">{group.ai.likely_cause}</dd>
             </div>
-            <div className="rounded-lg bg-panel px-4 py-3">
+            <div data-part className="rounded-lg bg-panel px-4 py-3 ring-calm/40 transition-shadow duration-300 hover:ring-1">
               <dt className="font-semibold text-calm">Suggested fix</dt>
               <dd>{group.ai.suggested_fix}</dd>
             </div>
@@ -63,7 +76,7 @@ function Item({ group, index, total }: { group: Group; index: number; total: num
           <p className="text-muted">No AI explanation for this error.</p>
         )}
         <details className="mt-4">
-          <summary className="w-fit cursor-pointer text-sm text-muted hover:text-ink">
+          <summary className="w-fit cursor-pointer text-sm text-muted transition-colors hover:text-calm">
             Show log excerpt
           </summary>
           <pre className="mt-3 overflow-x-auto rounded-lg border border-rule bg-panel p-4 font-mono text-[0.8rem] leading-relaxed">
@@ -77,7 +90,29 @@ function Item({ group, index, total }: { group: Group; index: number; total: num
 
 export default function Results({ report }: { report: Report }) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const list = useRef<HTMLOListElement>(null);
   const total = report.groups.reduce((sum, group) => sum + group.count, 0);
+
+  // Each error plays once as it scrolls into view: count up, mark the lines, then explain.
+  useGSAP(
+    () => {
+      gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.utils.toArray<HTMLElement>("li").forEach((item) => {
+          const find = gsap.utils.selector(item);
+          gsap
+            .timeline({
+              scrollTrigger: { trigger: item, start: "top 88%", once: true },
+              defaults: { ease: "power3.out" },
+            })
+            .from(item, { autoAlpha: 0, y: 24, duration: 0.5 })
+            .from(find("[data-count]"), { textContent: 0, snap: { textContent: 1 }, duration: 0.7 }, 0)
+            .from(find("[data-tick]"), { scaleY: 0, duration: 0.35, stagger: { amount: 0.4 } }, 0.15)
+            .from(find("[data-part]"), { autoAlpha: 0, y: 12, duration: 0.45, stagger: 0.1 }, 0.15);
+        });
+      });
+    },
+    { scope: list, dependencies: [report] },
+  );
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -86,15 +121,6 @@ export default function Results({ report }: { report: Report }) {
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
     });
   }, [report]);
-
-  function download() {
-    const url = URL.createObjectURL(new Blob([report.markdown], { type: "text/markdown" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "loglens-report.md";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
 
   return (
     <section aria-labelledby="results" className="pb-10">
@@ -107,15 +133,9 @@ export default function Results({ report }: { report: Report }) {
         >
           {plural(total, "error")}, {report.groups.length} distinct
         </h2>
-        <button
-          type="button"
-          onClick={download}
-          className="cursor-pointer rounded-lg border border-rule px-4 py-2 font-medium hover:bg-raise"
-        >
-          Download Markdown report
-        </button>
+        <Downloads report={report} />
       </div>
-      <ol>
+      <ol ref={list}>
         {report.groups.map((group, index) => (
           <Item key={group.lines[0]} group={group} index={index} total={report.line_count} />
         ))}
