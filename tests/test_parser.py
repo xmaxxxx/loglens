@@ -132,3 +132,27 @@ def test_secrets_are_masked():
     text = "\n".join(g.title + g.sample for g in group_errors(log))
     for secret in ("hunter2", "s3cret", "abcdefghijklmnop", "abcdef123456"):
         assert secret not in text
+
+
+def test_traceback_that_lost_its_line_breaks_and_indentation():
+    # What a phone keyboard can make of a pasted log.
+    log = """2026-12-23 18:02:19 ERROR payment.client charge failed: HTTP 401
+
+2026-12-23 18:02:21 ERROR checkout Could not read cart for user 1042 Traceback (most recent call last):
+
+File "/app/checkout.py", line 57, in get_cart
+
+items = session["cart"]
+
+KeyError: 'cart'"""
+    payment, cart = group_errors(log)
+    assert payment.title.endswith("HTTP 401") and "cart" not in payment.sample
+    assert cart.title == "KeyError: 'cart'" and cart.lines == [3]
+    assert "checkout.py" in cart.sample and "payment" not in cart.sample
+
+
+def test_cut_off_traceback_does_not_swallow_the_next_error():
+    log = """Traceback (most recent call last):
+  File "a.py", line 1, in f
+2026-01-01 10:00:00 ERROR disk full"""
+    assert titles(log) == [("Python traceback", 1), ("disk full", 1)]

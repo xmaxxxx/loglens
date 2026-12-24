@@ -33,6 +33,7 @@ PLAIN_ERROR = re.compile(
     re.IGNORECASE,
 )
 NPM = re.compile(r"^npm (?:ERR!|error)")
+FRAME = re.compile(r'File "[^"]+", line \d+')
 CHAINED = re.compile(
     r"^(?:During handling of the above exception|The above exception was the direct cause)"
 )
@@ -145,16 +146,25 @@ def _find_events(lines: list[str]) -> list[_Event]:
     events: list[_Event] = []
     current: _Event | None = None  # the event that following lines may belong to
     in_traceback = False
+    after_frame = False
     chained = False
 
     for number, line in enumerate(lines, 1):
         stripped = line.strip()
 
+        if in_traceback and TIMESTAMP.match(stripped):
+            in_traceback = False  # the traceback was cut off and a new log line begins
+
         if in_traceback and current:
             current.text.append(line)
-            if stripped and not line[0].isspace():
+            # Pasting can strip the indentation, so also accept a bare frame and its code line.
+            is_frame = bool(FRAME.match(stripped))
+            is_code = after_frame and not EXCEPTION.match(stripped)
+            if stripped and not line[0].isspace() and not is_frame and not is_code:
                 current.exception = stripped
                 in_traceback = False
+            if stripped:
+                after_frame = is_frame
             continue
 
         if not stripped:
@@ -167,12 +177,16 @@ def _find_events(lines: list[str]) -> list[_Event]:
 
         if "Traceback (most recent call last)" in line:
             joins = current and (chained or (current.has_level and not current.exception))
-            if joins:
+            if _level(line) == "error":  # the log message and traceback share a line
+                message = _clean(line.split("Traceback (most recent call last)")[0])
+                current = _Event(number, message, [line], has_level=True)
+                events.append(current)
+            elif joins:
                 current.text.append(line)
             else:
                 current = _Event(number, "Python traceback", [line])
                 events.append(current)
-            in_traceback, chained = True, False
+            in_traceback, chained, after_frame = True, False, False
             continue
         chained = False
 
